@@ -48,6 +48,12 @@ Vælg `mode` i Checkout Swagger, og læs `X-Recommendation-Attempts` under **Res
 | --- | --- | --- |
 | `Timeout` | `delayMs=1500` | HTTP 504 efter ca. ét sekund |
 | `Retry` | `fail=true` | HTTP 503 efter tre forsøg med 250 ms mellem forsøgene |
-| `CircuitBreaker` | Send to kald med `fail=true` inden for 20 sekunder fra lukket tilstand, og send straks et normalt kald i samme tilstand | HTTP 503 fra Checkout med nul forsøg i de næste 30 sekunder. Efter pausen kan et succesfuldt prøvekald lukke kredsløbet igen. |
+| `CircuitBreaker` | Genstart Checkout, send to kald med `fail=true` inden for 20 sekunder i denne tilstand, og send straks et normalt kald i samme tilstand | HTTP 503 fra Checkout med nul forsøg. Efter åbning er kredsløbet åbent i 30 sekunder, og et efterfølgende succesfuldt prøvekald lukker det igen. |
 
-Retry og circuit breaker reagerer på HTTP 503 og forbindelsesfejl. Circuit breaker deler tilstand mellem kald i samme Checkout-proces.
+Hver strategi har sin egen Polly-pipeline. Retry og circuit breaker reagerer på HTTP 503 og `HttpRequestException`. Pollys `TimeoutRejectedException` indgår ikke i disse fejlkriterier.
+
+Circuit breaker undersøger fejlprocenten i et målevindue på 20 sekunder. Den åbner ved mindst to registrerede udfald og 100 % fejl, som strategien håndterer. Et succesfuldt kald i samme vindue kan forhindre åbning, selv om de næste to kald fejler. Tilstanden deles mellem kald i samme Checkout-proces. Ved flere instanser har hver sin circuit breaker.
+
+`X-Recommendation-Attempts` tæller påbegyndte HTTP-forsøg før `GetAsync`. Ved f.eks. en forbindelsesfejl kan et forsøg tælle, selv om forespørgslen aldrig når RecommendationService.
+
+De oprindelige enkeltmålinger findes i [trin-4-resilience.md](results/trin-4-resilience.md). De opfølgende forsøg med circuit breaker og forsinkede 503-svar findes i [trin-4-verifikation.md](results/trin-4-verifikation.md).
