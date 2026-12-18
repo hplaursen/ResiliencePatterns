@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CheckoutService/CheckoutService.csproj" />
+    <Project Path="src/RecommendationService/RecommendationService.csproj" />
+  </Folder>
+</Solution>
